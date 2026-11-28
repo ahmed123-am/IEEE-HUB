@@ -1,5 +1,5 @@
 import "server-only";
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 
 type EmailPayload = {
   to: string;
@@ -8,7 +8,7 @@ type EmailPayload = {
   html?: string;
 };
 
-let transporter: nodemailer.Transporter | undefined;
+let transporter: Transporter | undefined;
 
 function getTransporter() {
   if (transporter) return transporter;
@@ -55,3 +55,4 @@ export function otpEmail(email: string, otp: string) {
     html: `<div style="font-family:Arial,sans-serif;color:#143245"><p>Your IEEE Branch Hub sign-in code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:8px">${otp}</p><p>This code expires in 10 minutes.</p></div>`,
   });
 }
+

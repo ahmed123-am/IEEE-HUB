@@ -35,6 +35,7 @@ export type BranchCollectionRow = {
   detail: string;
   attendanceToken?: string;
   qrCodeDataUrl?: string;
+  committeeId?: string | null;
   approvals?: Array<{ id: string; stage: string }>;
   memberState?: "joined" | "pending" | "available" | "head";
   committeeMembers?: Array<{ userId: string; name: string; position: "head" | "member" }>;
@@ -45,7 +46,7 @@ export type BranchCollectionRow = {
 const dateLabel = (date: Date | null | undefined) =>
   date ? new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(date) : "—";
 
-export async function getBranchCollection(branchId: string, key: BranchCollectionKey, viewer: { userId: string; role: string }) {
+export async function getBranchCollection(branchId: string, key: BranchCollectionKey, viewer: { userId: string; role: string }): Promise<BranchCollectionRow[]> {
   const [season] = await db
     .select({ id: seasons.id, name: seasons.name })
     .from(seasons)
@@ -113,17 +114,20 @@ export async function getBranchCollection(branchId: string, key: BranchCollectio
       .where(and(eq(committeeMemberships.branchId, branchId), eq(committeeMemberships.seasonId, season.id), eq(committeeMemberships.userId, viewer.userId), eq(committeeMemberships.status, "active")));
     const myRequests = await db.select({ committeeId: committeeJoinRequests.committeeId }).from(committeeJoinRequests)
       .where(and(eq(committeeJoinRequests.branchId, branchId), eq(committeeJoinRequests.seasonId, season.id), eq(committeeJoinRequests.userId, viewer.userId), eq(committeeJoinRequests.status, "pending")));
-    return rows.map((row) => ({
-      id: row.id,
-      title: row.title,
-      subtitle: row.nameEn ?? row.description ?? "",
-      status: row.active ? "active" : "inactive",
-      detail: season.name,
-      committeeMembers: roster.filter((member) => member.committeeId === row.id).map(({ userId, name, position }) => ({ userId, name, position })),
-      memberState: myMemberships.some((item) => item.committeeId === row.id && item.position === "head") ? "head"
+    return rows.map((row) => {
+      const memberState: NonNullable<BranchCollectionRow["memberState"]> = myMemberships.some((item) => item.committeeId === row.id && item.position === "head") ? "head"
         : myMemberships.some((item) => item.committeeId === row.id) ? "joined"
-          : myRequests.some((item) => item.committeeId === row.id) ? "pending" : "available",
-    }));
+          : myRequests.some((item) => item.committeeId === row.id) ? "pending" : "available";
+      return {
+        id: row.id,
+        title: row.title,
+        subtitle: row.nameEn ?? row.description ?? "",
+        status: row.active ? "active" : "inactive",
+        detail: season.name,
+        committeeMembers: roster.filter((member) => member.committeeId === row.id).map(({ userId, name, position }) => ({ userId, name, position })),
+        memberState,
+      };
+    });
   }
 
   if (key === "events") {
@@ -253,3 +257,4 @@ export async function getPendingProfileChanges(branchId: string) {
     .where(and(eq(profileChangeRequests.branchId, branchId), eq(profileChangeRequests.status, "pending")))
     .orderBy(desc(profileChangeRequests.createdAt));
 }
+

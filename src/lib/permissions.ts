@@ -69,7 +69,16 @@ export async function getBranchViewerAccess(branchId: string) {
   const subscriptionExpired = Boolean(subscription && (subscription.status === "expired" || subscription.endsAt <= new Date()));
   const platformView = await isPlatformAdmin(access.session.user.id, access.session.user.email);
   if (platformView) return { ...access, role: "platform_viewer" as const, platformView: true, subscriptionExpired };
-  if (!access.membership) return { ...access, role: null as BranchViewerRole | null, platformView: false, subscriptionExpired };
+  if (!access.membership) {
+    return {
+      session: access.session,
+      membership: access.membership,
+      branch: access.branch,
+      role: null as BranchViewerRole | null,
+      platformView: false,
+      subscriptionExpired,
+    };
+  }
   const role: BranchViewerRole = access.membership.status === "active" ? access.membership.role as BranchRole : "member";
   return { ...access, role, platformView: false, subscriptionExpired };
 }
@@ -121,3 +130,4 @@ export function apiError(error: unknown) {
   const message = status === 500 ? "Something went wrong." : code;
   return Response.json({ error: message }, { status });
 }
+
