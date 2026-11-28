@@ -1,20 +1,10 @@
-import { AuthCard } from "@/components/auth-card";
-import { connection } from "next/server";
+import { Suspense } from "react";
+import { ResetPasswordContent } from "@/components/reset-password-content";
 
-export default async function ResetPasswordPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ token?: string; error?: string }>;
-}) {
-  await connection();
-  const params = await searchParams;
-
+export default function ResetPasswordPage() {
   return (
-    <AuthCard
-      mode="reset"
-      resetToken={params.token}
-      invalidResetToken={params.error === "INVALID_TOKEN"}
-      allowBranchRequest={false}
-    />
+    <Suspense fallback={<div className="page-loading">Loading password reset…</div>}>
+      <ResetPasswordContent />
+    </Suspense>
   );
 }
