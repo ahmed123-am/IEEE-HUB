@@ -7,7 +7,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const bucket = process.env.S3_BUCKET;
 const useS3 = Boolean(bucket);
-const localRoot = path.resolve(process.env.UPLOADS_DIR ?? "./storage/uploads");
+const localRoot = path.join(process.cwd(), "storage", "uploads");
 let client: S3Client | undefined;
 
 function getS3Client() {
@@ -25,8 +25,11 @@ function getS3Client() {
 }
 
 function localPath(key: string) {
-  const result = path.resolve(localRoot, key);
-  if (!result.startsWith(`${localRoot}${path.sep}`)) throw new Error("INVALID_STORAGE_KEY");
+  const result = path.join(localRoot, key);
+  const relative = path.relative(localRoot, result);
+  if (!relative || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+    throw new Error("INVALID_STORAGE_KEY");
+  }
   return result;
 }
 
@@ -77,3 +80,4 @@ export async function getStoredFileBytes(key: string) {
   }
   return new Uint8Array(await readFile(localPath(key)));
 }
+
