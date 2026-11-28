@@ -8,6 +8,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { branchMemberships, committeeMemberships, eventApprovals, seasons } from "@/db/schema";
 import { getBranchViewerAccess, getBranchBySlug } from "@/lib/permissions";
 import { getBranchCollection, getPendingCommitteeRequests, getPendingProfileChanges, type BranchCollectionKey } from "@/lib/branch-data";
+import { getAppUrl } from "@/lib/app-url";
 
 const validSections = new Set<BranchCollectionKey>([
   "members", "committees", "events", "tasks", "hours", "certificates", "reports", "settings",
@@ -38,7 +39,7 @@ export default async function BranchSectionPage({ params }: PageProps<"/b/[slug]
       .where(and(eq(eventApprovals.branchId, branch.id), eq(eventApprovals.status, "pending"), inArray(eventApprovals.eventId, rows.map((row) => row.id))));
     rows = await Promise.all(rows.map(async (row) => {
       const checkInUrl = canDisplayAttendanceQr && row.attendanceToken
-        ? `${process.env.BETTER_AUTH_URL ?? "http://localhost:3000"}/b/${slug}/check-in?token=${row.attendanceToken}`
+        ? `${getAppUrl()}/b/${slug}/check-in?token=${row.attendanceToken}`
         : null;
       return {
         ...row,
@@ -66,3 +67,4 @@ export default async function BranchSectionPage({ params }: PageProps<"/b/[slug]
     : [];
   return <BranchCollection section={key} rows={rows} slug={slug} role={role} activeSeasonId={season?.id} members={members} committeeRequests={committeeRequests} profileChanges={profileChanges} platformView={access.platformView} readOnly={readOnly} />;
 }
+

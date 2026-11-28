@@ -4,8 +4,9 @@ import { emailOTP } from "better-auth/plugins";
 import { authSchema } from "@/db/schema";
 import { db } from "@/db";
 import { otpEmail } from "@/lib/email";
+import { getAppUrl } from "@/lib/app-url";
 
-const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+const baseURL = getAppUrl();
 
 export const auth = betterAuth({
   appName: "IEEE Branch Hub",
@@ -37,3 +38,4 @@ export const auth = betterAuth({
 });
 
 export type AuthSession = typeof auth.$Infer.Session;
+

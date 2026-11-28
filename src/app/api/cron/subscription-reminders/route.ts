@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { authUsers, branchMemberships, branchSubscriptions, branches, notifications, platformAdmins } from "@/db/schema";
 import { normalizeBranchSettings } from "@/lib/branch-settings";
 import { sendEmail } from "@/lib/email";
+import { getAppUrl } from "@/lib/app-url";
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -50,7 +51,7 @@ export async function GET(request: Request) {
     const ownerEmails = owners.map((owner) => owner.email);
     const representativeEmails = branchEmailEnabled ? representatives.map((representative) => representative.email) : [];
     const emails = [...new Set([...ownerEmails, ...envOwnerEmails, ...representativeEmails])];
-    const origin = process.env.NEXT_PUBLIC_APP_URL ?? process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+    const origin = getAppUrl();
     for (const email of emails) {
       try {
         await sendEmail({
@@ -68,3 +69,4 @@ export async function GET(request: Request) {
 
   return Response.json({ remindersSent: sent });
 }
+
