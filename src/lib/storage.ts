@@ -2,26 +2,21 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { del, get, put } from "@vercel/blob";
 
-const bucket = process.env.S3_BUCKET;
-const useS3 = Boolean(bucket);
 const localRoot = path.join(process.cwd(), "storage", "uploads");
-let client: S3Client | undefined;
+const hasBlobToken = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 
-function getS3Client() {
-  if (!bucket) throw new Error("FILE_STORAGE_NOT_CONFIGURED");
-  if (client) return client;
-  client = new S3Client({
-    region: process.env.S3_REGION ?? "auto",
-    endpoint: process.env.S3_ENDPOINT || undefined,
-    forcePathStyle: Boolean(process.env.S3_ENDPOINT),
-    credentials: process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY
-      ? { accessKeyId: process.env.S3_ACCESS_KEY_ID, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY }
-      : undefined,
-  });
-  return client;
+function assertProductionStorageConfigured() {
+  if (process.env.NODE_ENV === "production" && !hasBlobToken()) {
+    throw new Error("FILE_STORAGE_NOT_CONFIGURED");
+  }
+}
+
+async function getPrivateBlob(key: string) {
+  const result = await get(key, { access: "private" });
+  if (!result || result.statusCode !== 200) throw new Error("FILE_NOT_FOUND");
+  return result;
 }
 
 function localPath(key: string) {
@@ -39,8 +34,12 @@ export function createStorageKey(branchId: string, category: string, fileName: s
 }
 
 export async function storeFile(key: string, bytes: Uint8Array, contentType: string) {
-  if (useS3) {
-    await getS3Client().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: bytes, ContentType: contentType }));
+  if (hasBlobToken()) {
+    await put(key, Buffer.from(bytes), {
+      access: "private",
+      addRandomSuffix: false,
+      contentType,
+    });
     return;
   }
   if (process.env.NODE_ENV === "production") throw new Error("FILE_STORAGE_NOT_CONFIGURED");
@@ -50,18 +49,26 @@ export async function storeFile(key: string, bytes: Uint8Array, contentType: str
 }
 
 export async function removeStoredFile(key: string) {
-  if (useS3) {
-    await getS3Client().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+  if (hasBlobToken()) {
+    await del(key);
     return;
   }
+  assertProductionStorageConfigured();
   try { await unlink(localPath(key)); } catch { /* best-effort cleanup */ }
 }
 
 export async function storedFileResponse(key: string, originalName: string, contentType: string) {
-  if (useS3) {
-    const url = await getSignedUrl(getS3Client(), new GetObjectCommand({ Bucket: bucket, Key: key, ResponseContentType: contentType, ResponseContentDisposition: `attachment; filename="${originalName.replace(/["\\\r\n]/g, "_")}"` }), { expiresIn: 300 });
-    return Response.redirect(url, 302);
+  if (hasBlobToken()) {
+    const blob = await getPrivateBlob(key);
+    return new Response(blob.stream, {
+      headers: {
+        "Content-Type": blob.blob.contentType || contentType,
+        "Content-Disposition": `attachment; filename="${originalName.replace(/["\\\r\n]/g, "_")}"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
   }
+  assertProductionStorageConfigured();
   const bytes = await readFile(localPath(key));
   return new Response(bytes, {
     headers: {
@@ -73,11 +80,12 @@ export async function storedFileResponse(key: string, originalName: string, cont
 }
 
 export async function getStoredFileBytes(key: string) {
-  if (useS3) {
-    const result = await getS3Client().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-    if (!result.Body) throw new Error("FILE_NOT_FOUND");
-    return new Uint8Array(await result.Body.transformToByteArray());
+  if (hasBlobToken()) {
+    const blob = await getPrivateBlob(key);
+    return new Uint8Array(await new Response(blob.stream).arrayBuffer());
   }
+  assertProductionStorageConfigured();
   return new Uint8Array(await readFile(localPath(key)));
 }
+
 

@@ -67,7 +67,7 @@ When `SMTP_HOST` is empty in development, email verification codes are written t
 | `PLATFORM_ADMIN_EMAILS` | Comma-separated platform owner emails |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email OTP and notification delivery |
 | `UPLOADS_DIR` | Local development upload directory |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | S3-compatible production file storage |
+| `BLOB_READ_WRITE_TOKEN` | Private Vercel Blob access token, injected when the Blob store is linked to the project |
 | `MAX_UPLOAD_BYTES` | Optional upload size limit; blank means no application-level limit |
 | `CRON_SECRET` | Bearer token for the subscription reminder endpoint |
 | `NEXT_PUBLIC_APP_URL` | Public app URL used in reminder links |
@@ -101,4 +101,5 @@ npm run db:generate
 npm run db:migrate
 npm run db:studio
 ```
+
 
