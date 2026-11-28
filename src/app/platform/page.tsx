@@ -6,6 +6,8 @@ import { PlatformDashboard, type PlatformApplication } from "@/components/platfo
 import { isPlatformAdmin } from "@/lib/permissions";
 import { getSession } from "@/lib/session";
 
+export const instant = false;
+
 export default async function PlatformPage() {
   const session = await getSession();
   if (!session?.user) redirect("/");

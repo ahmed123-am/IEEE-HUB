@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { certificateTemplates, certificates, fileAssets } from "@/db/schema";
 import { getStoredFileBytes } from "@/lib/storage";
 
+export const instant = false;
+
 export default async function GuestCertificatePage({ params }: PageProps<"/certificate/[certificateId]">) {
   const { certificateId } = await params;
   const [record] = await db.select({
