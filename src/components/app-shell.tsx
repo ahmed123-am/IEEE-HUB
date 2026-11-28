@@ -77,10 +77,11 @@ export function AppShell({
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const navPath = basePath && pathname.startsWith(basePath) ? pathname.slice(basePath.length) || "/dashboard" : pathname;
   const activeItem = navItems.find((item) => navPath === item.href || navPath.startsWith(`${item.href}/`));
+  const canViewBranchReports = ["branch_admin", "supervisor", "council", "platform_viewer"].includes(memberRole ?? "");
+  const visibleNavItems = navItems.filter((item) => canViewBranchReports || !["reports", "settings"].includes(item.key));
 
   useEffect(() => {
     if (!notificationsOpen) return;
-    setNotificationsLoading(true);
     void fetch("/api/notifications", { cache: "no-store" }).then(async (response) => {
       if (!response.ok) return;
       const result = await response.json() as { notifications?: InboxNotification[] };
@@ -120,7 +121,7 @@ export function AppShell({
 
         <div className="nav-label">{t("navigation")}</div>
         <nav className="primary-nav" aria-label={t("navigation")}>
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const selected = activeItem?.key === item.key;
             return (
@@ -178,7 +179,11 @@ export function AppShell({
                 className={`icon-button notification-button ${notificationsOpen ? "icon-button-selected" : ""}`}
                 aria-label={t("notifications")}
                 aria-expanded={notificationsOpen}
-                onClick={() => setNotificationsOpen((open) => !open)}
+                onClick={() => {
+                  const opening = !notificationsOpen;
+                  if (opening) setNotificationsLoading(true);
+                  setNotificationsOpen(opening);
+                }}
               >
                 <Bell size={18} />
                 {notifications.some((item) => !item.readAt) && <i className="notification-dot" />}
@@ -195,7 +200,7 @@ export function AppShell({
               <span className="profile-copy"><strong>{memberName ?? (locale === "ar" ? "مسؤول المنصة" : "Platform admin")}</strong><small>{roleTitle(memberRole, locale)}</small></span>
             </div> : <Link className="profile-chip" href={`${basePath}/profile`}>
               <span className="profile-avatar">{memberName?.trim().slice(0, 1) ?? "ن"}</span>
-              <span className="profile-copy"><strong>{memberName ?? (locale === "ar" ? "نور أحمد" : "Nour Ahmed")}</strong><small>{memberRole ? roleTitle(memberRole, locale) : t("role")}</small></span>
+              <span className="profile-copy"><strong>{memberName || (locale === "ar" ? "حسابي" : "My account")}</strong><small>{memberRole ? roleTitle(memberRole, locale) : t("role")}</small></span>
               <ChevronDown size={15} />
             </Link>}
           </div>

@@ -119,6 +119,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .demo-ribbon span { width: 6px; height: 6px; border-radius: 50%; background: #d2a93e; }
 .page-content { width: min(100%, 1580px); margin: 0 auto; padding: 30px 34px 45px; }
 
+.workspace-entry-page { min-height: 100dvh; display: grid; align-content: start; justify-items: center; gap: 48px; padding: 28px 20px 70px; background: var(--background); }
+.workspace-entry-brand { width: min(100%, 760px); display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.workspace-entry-brand > span, .workspace-entry-icon { display: grid; place-items: center; color: #168f82; border-radius: 13px; background: #e6f7f3; }
+.workspace-entry-brand > span { width: 40px; height: 40px; }
+.workspace-entry-brand strong { font-size: 14px; }
+.workspace-entry-card { width: min(100%, 620px); padding: clamp(24px, 5vw, 42px); border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: 0 20px 55px rgba(15, 46, 65, .08); }
+.workspace-entry-icon { width: 46px; height: 46px; margin-bottom: 20px; }
+.workspace-entry-card .welcome-kicker { margin: 0 0 8px; }
+.workspace-entry-card h1 { margin: 0; color: var(--ink); font-size: clamp(23px, 4vw, 30px); }
+.workspace-entry-card > p:not(.welcome-kicker) { margin: 10px 0 22px; color: var(--ink-soft); line-height: 1.8; }
+.workspace-entry-list { display: grid; gap: 10px; margin-top: 22px; }
+.workspace-entry-branch { min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px; color: var(--ink); border: 1px solid var(--line); border-radius: 13px; background: var(--surface-soft); }
+a.workspace-entry-branch { transition: border-color .16s, transform .16s; }
+a.workspace-entry-branch:hover { transform: translateY(-1px); border-color: var(--teal); }
+.workspace-entry-branch-icon { width: 38px; height: 38px; display: grid; place-items: center; flex: 0 0 auto; color: #168f82; border-radius: 11px; background: var(--mint); }
+.workspace-entry-branch-copy { min-width: 0; display: grid; flex: 1; gap: 5px; }
+.workspace-entry-branch-copy strong { overflow-wrap: anywhere; font-size: 12px; }
+.workspace-entry-branch-copy small { color: var(--muted); font-size: 10px; }
+.workspace-entry-notice { display: flex; align-items: flex-start; gap: 10px; margin-top: 20px; padding: 14px; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); line-height: 1.7; }
+.workspace-entry-notice svg { flex: 0 0 auto; margin-top: 2px; color: var(--teal-deep); }
+.workspace-entry-action { margin-top: 10px; }
+.workspace-not-found { text-align: center; }
+.workspace-not-found .workspace-entry-icon { margin-inline: auto; }
+
+:root[data-theme="dark"] .workspace-entry-brand > span, :root[data-theme="dark"] .workspace-entry-icon { color: #83ead5; background: rgba(44,182,165,.17); }
+:root[data-theme="dark"] .workspace-entry-card { box-shadow: 0 20px 55px rgba(0, 0, 0, .18); }
+:root[data-theme="dark"] .workspace-entry-branch-icon { color: #83ead5; background: rgba(44,182,165,.17); }
+
 /* Dashboard */
 .dashboard-page { display: grid; gap: 22px; }
 .welcome-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }

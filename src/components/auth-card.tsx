@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, KeyRound, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, KeyRound, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useLanguage } from "@/components/language-provider";
@@ -13,12 +13,10 @@ type AuthStep = "email" | "otp" | "details" | "sent";
 
 export function AuthCard({
   mode = "signin",
-  demoEnabled = false,
   destination = "/dashboard",
   allowBranchRequest = true,
 }: {
   mode?: AuthMode;
-  demoEnabled?: boolean;
   destination?: string;
   allowBranchRequest?: boolean;
 }) {
@@ -210,7 +208,6 @@ export function AuthCard({
 
                 {allowBranchRequest && step === "email" && !isRegister && <div className="auth-switch">{t("noAccount")} <Link href="/register-branch">{t("requestBranch")}</Link></div>}
                 {isRegister && step === "email" && <div className="auth-switch">{locale === "ar" ? "عندك حساب بالفعل؟" : "Already have an account?"} <Link href="/">{t("signIn")}</Link></div>}
-                {demoEnabled && !isRegister && <Link href="/dashboard" className="demo-link">{t("tryDemo")}<ChevronLeft size={15} /></Link>}
               </>
             )}
           </div>

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { BranchCollection } from "@/components/branch-collection";
 import { BranchCertificatesPanel } from "@/components/branch-certificates-panel";
 import { BranchSettingsPanel } from "@/components/branch-settings-panel";
@@ -16,16 +16,16 @@ const validSections = new Set<BranchCollectionKey>([
 
 export default async function BranchSectionPage({ params }: PageProps<"/b/[slug]/[...section]">) {
   const { slug, section } = await params;
-  if (section.length !== 1 || !validSections.has(section[0] as BranchCollectionKey)) notFound();
   const branch = await getBranchBySlug(slug);
   if (!branch) notFound();
+  if (section.length !== 1 || !validSections.has(section[0] as BranchCollectionKey)) redirect(`/b/${slug}/dashboard`);
 
   const access = await getBranchViewerAccess(branch.id);
   if (!access.session?.user || (!access.membership && !access.platformView)) notFound();
   const canViewHistory = access.membership?.status === "withdrawn" && Boolean(access.membership.accessAfterExit);
   const role = canViewHistory ? "member" : access.role ?? "member";
   const readOnly = access.platformView || branch.status === "suspended" || access.subscriptionExpired || canViewHistory;
-  if (["settings", "reports"].includes(section[0]) && !["branch_admin", "supervisor", "council", "platform_viewer"].includes(role)) notFound();
+  if (["settings", "reports"].includes(section[0]) && !["branch_admin", "supervisor", "council", "platform_viewer"].includes(role)) redirect(`/b/${slug}/dashboard`);
   if (section[0] === "settings") return <BranchSettingsPanel slug={slug} readOnly={readOnly} />;
   const key = section[0] as BranchCollectionKey;
   const [season] = await db.select({ id: seasons.id }).from(seasons)

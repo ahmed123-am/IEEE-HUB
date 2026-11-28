@@ -12,5 +12,5 @@ export default async function BranchDashboardPage({ params }: PageProps<"/b/[slu
   const canViewHistory = access.membership?.status === "withdrawn" && Boolean(access.membership.accessAfterExit);
   const role = canViewHistory ? "member" : access.role ?? "member";
   const data = await getBranchDashboardData(branch.id, access.session.user.id, role);
-  return <DashboardOverview basePath={`/b/${slug}`} data={data} />;
+  return <DashboardOverview basePath={`/b/${slug}`} data={data} role={role} />;
 }
