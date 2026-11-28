@@ -11,7 +11,7 @@ export default async function DashboardPage() {
 
   const session = await getSession();
   if (!session?.user) redirect("/");
-  if (await isPlatformAdmin(session.user.id, session.user.email)) redirect("/platform");
+  if (await isPlatformAdmin(session.user.id, session.user.email)) redirect("/admin");
 
   const memberships = await db.select({
     slug: branches.slug,
