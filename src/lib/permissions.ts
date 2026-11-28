@@ -12,6 +12,12 @@ export type BranchRole =
   | "member";
 export type BranchViewerRole = BranchRole | "platform_viewer";
 
+type BranchAccessResult = {
+  session: Awaited<ReturnType<typeof getSession>> | null;
+  membership: typeof branchMemberships.$inferSelect | null;
+  branch: typeof branches.$inferSelect | null;
+};
+
 const branchWideRoles: BranchRole[] = ["branch_admin", "supervisor", "council"];
 
 export function canManageWholeBranch(role: BranchRole) {
@@ -41,7 +47,7 @@ export async function getBranchBySlug(slug: string) {
   return branch ?? null;
 }
 
-export async function getBranchAccess(branchId: string) {
+export async function getBranchAccess(branchId: string): Promise<BranchAccessResult> {
   const session = await getSession();
   if (!session?.user) return { session: null, membership: null, branch: null };
 
@@ -130,4 +136,5 @@ export function apiError(error: unknown) {
   const message = status === 500 ? "Something went wrong." : code;
   return Response.json({ error: message }, { status });
 }
+
 
