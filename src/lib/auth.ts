@@ -3,7 +3,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { emailOTP } from "better-auth/plugins";
 import { authSchema } from "@/db/schema";
 import { db } from "@/db";
-import { otpEmail } from "@/lib/email";
+import { otpEmail, passwordResetEmail, verificationEmail } from "@/lib/email";
 import { getAppUrl } from "@/lib/app-url";
 
 const baseURL = getAppUrl();
@@ -17,7 +17,22 @@ export const auth = betterAuth({
     schema: authSchema,
   }),
   trustedOrigins: [baseURL],
-  emailAndPassword: { enabled: false },
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    revokeSessionsOnPasswordReset: true,
+    async sendResetPassword({ user, url }) {
+      await passwordResetEmail(user.email, url);
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    async sendVerificationEmail({ user, url }) {
+      await verificationEmail(user.email, url);
+    },
+  },
   plugins: [
     emailOTP({
       otpLength: 6,

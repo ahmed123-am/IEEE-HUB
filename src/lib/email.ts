@@ -56,3 +56,31 @@ export function otpEmail(email: string, otp: string) {
   });
 }
 
+export function passwordResetEmail(email: string, url: string) {
+  return sendEmail({
+    to: email,
+    subject: "Reset your IEEE Branch Hub password",
+    text: `Use this link to choose a new password for your IEEE Branch Hub account:\n\n${url}\n\nIf you did not request this, you can ignore this email.`,
+    html: `<div style="font-family:Arial,sans-serif;color:#143245"><h2>Reset your password</h2><p>Use the link below to choose a new password for your IEEE Branch Hub account.</p><p><a href="${escapeHtml(url)}">Reset password</a></p><p>If you did not request this, you can ignore this email.</p></div>`,
+  });
+}
+
+export function verificationEmail(email: string, url: string) {
+  return sendEmail({
+    to: email,
+    subject: "Verify your IEEE Branch Hub email",
+    text: `Verify your email address to finish creating your IEEE Branch Hub account:\n\n${url}`,
+    html: `<div style="font-family:Arial,sans-serif;color:#143245"><h2>Verify your email</h2><p>Confirm your email address to finish creating your IEEE Branch Hub account.</p><p><a href="${escapeHtml(url)}">Verify email address</a></p></div>`,
+  });
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character] ?? character);
+}
+

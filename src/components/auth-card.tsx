@@ -8,30 +8,149 @@ import { authClient } from "@/lib/auth-client";
 import { useLanguage } from "@/components/language-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-type AuthMode = "signin" | "register";
-type AuthStep = "email" | "otp" | "details" | "sent";
+type AuthMode = "signin" | "register" | "signup" | "reset";
+type AuthStep =
+  | "password"
+  | "email"
+  | "otp"
+  | "details"
+  | "sent"
+  | "signup"
+  | "signup-sent"
+  | "forgot"
+  | "forgot-sent"
+  | "reset"
+  | "reset-done";
 
 export function AuthCard({
   mode = "signin",
   destination = "/dashboard",
   allowBranchRequest = true,
+  resetToken,
+  invalidResetToken = false,
 }: {
   mode?: AuthMode;
   destination?: string;
   allowBranchRequest?: boolean;
+  resetToken?: string;
+  invalidResetToken?: boolean;
 }) {
   const router = useRouter();
   const { locale, direction, t, toggleLocale } = useLanguage();
-  const [step, setStep] = useState<AuthStep>("email");
+  const [step, setStep] = useState<AuthStep>(
+    mode === "signup" ? "signup" : mode === "reset" ? "reset" : mode === "register" ? "email" : "password",
+  );
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [universityName, setUniversityName] = useState("");
   const [representativeName, setRepresentativeName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const isRegister = mode === "register";
+  const isBranchRequest = mode === "register";
   const BackIcon = direction === "rtl" ? ArrowRight : ArrowLeft;
+  const passwordLabel = locale === "ar" ? "كلمة المرور" : "Password";
+  const passwordPlaceholder = locale === "ar" ? "اكتب كلمة المرور" : "Enter your password";
+
+  function showError(message?: string) {
+    setError(message || t("loginError"));
+  }
+
+  async function signInWithPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      const result = await authClient.signIn.email({ email: email.trim(), password });
+      if (result.error) {
+        showError(result.error.message);
+        return;
+      }
+      router.push(destination);
+      router.refresh();
+    } catch {
+      showError();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function createAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    if (password !== confirmPassword) {
+      showError(locale === "ar" ? "كلمتا المرور مش متطابقتين." : "The passwords do not match.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const result = await authClient.signUp.email({
+        name: fullName.trim(),
+        email: email.trim(),
+        password,
+        callbackURL: `${window.location.origin}/dashboard`,
+      });
+      if (result.error) {
+        showError(result.error.message);
+        return;
+      }
+      setStep("signup-sent");
+    } catch {
+      showError();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function requestPasswordReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      const result = await authClient.requestPasswordReset({
+        email: email.trim(),
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (result.error) {
+        showError(result.error.message);
+        return;
+      }
+      setStep("forgot-sent");
+    } catch {
+      showError();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function saveNewPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    if (!resetToken || invalidResetToken) {
+      showError(locale === "ar" ? "رابط الاستعادة غير صالح أو انتهت صلاحيته." : "This reset link is invalid or has expired.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      showError(locale === "ar" ? "كلمتا المرور مش متطابقتين." : "The passwords do not match.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const result = await authClient.resetPassword({ newPassword: password, token: resetToken });
+      if (result.error) {
+        showError(result.error.message);
+        return;
+      }
+      setStep("reset-done");
+    } catch {
+      showError();
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function sendCode() {
     setLoading(true);
@@ -39,12 +158,12 @@ export function AuthCard({
     try {
       const result = await authClient.emailOtp.sendVerificationOtp({ email: email.trim(), type: "sign-in" });
       if (result.error) {
-        setError(result.error.message ?? t("loginError"));
+        showError(result.error.message);
         return;
       }
       setStep("otp");
     } catch {
-      setError(t("loginError"));
+      showError();
     } finally {
       setLoading(false);
     }
@@ -63,20 +182,20 @@ export function AuthCard({
       const result = await authClient.signIn.emailOtp({
         email: email.trim(),
         otp: otp.trim(),
-        name: isRegister ? "Branch representative" : "IEEE branch member",
+        name: isBranchRequest ? "Branch representative" : "IEEE branch member",
       });
       if (result.error) {
-        setError(result.error.message ?? t("loginError"));
+        showError(result.error.message);
         return;
       }
-      if (isRegister) {
+      if (isBranchRequest) {
         setStep("details");
         return;
       }
       router.push(destination);
       router.refresh();
     } catch {
-      setError(t("loginError"));
+      showError();
     } finally {
       setLoading(false);
     }
@@ -94,16 +213,33 @@ export function AuthCard({
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) {
-        setError(result.error ?? t("loginError"));
+        showError(result.error);
         return;
       }
       setStep("sent");
     } catch {
-      setError(t("loginError"));
+      showError();
     } finally {
       setLoading(false);
     }
   }
+
+  const success = step === "sent" || step === "signup-sent" || step === "forgot-sent" || step === "reset-done";
+  const title = step === "signup" ? t("createAccount")
+    : step === "forgot" || step === "forgot-sent" ? t("forgotPassword")
+    : step === "reset" || step === "reset-done" ? t("resetPassword")
+    : step === "otp" ? t("code")
+    : isBranchRequest ? (step === "sent" ? t("requestSent") : t("registerTitle"))
+    : t("loginTitle");
+  const subtitle = step === "signup" ? t("signupSubtitle")
+    : step === "forgot" ? t("forgotPasswordSubtitle")
+    : step === "forgot-sent" ? t("resetEmailSent")
+    : step === "reset" ? t("resetPasswordSubtitle")
+    : step === "reset-done" ? t("passwordChanged")
+    : step === "signup-sent" ? t("verifyEmailSent")
+    : step === "otp" ? t("securityNote")
+    : isBranchRequest ? t("registerSubtitle")
+    : t("loginSubtitle");
 
   return (
     <main className="auth-page" dir={direction}>
@@ -127,59 +263,77 @@ export function AuthCard({
           <div className="story-points">
             <div><span><CalendarIcon /></span><div><strong>{locale === "ar" ? "إيفنتات ومهام أوضح" : "Clearer events & tasks"}</strong><small>{locale === "ar" ? "تخطيط ومتابعة من غير زحمة شات" : "Plan and follow up without chat clutter"}</small></div></div>
             <div><span><ShieldCheck size={17} /></span><div><strong>{locale === "ar" ? "سجل موثوق للساعات" : "A reliable hour record"}</strong><small>{locale === "ar" ? "كل إضافة أو تعديل موثق" : "Every credit and adjustment is tracked"}</small></div></div>
-            <div><span><KeyRound size={17} /></span><div><strong>{locale === "ar" ? "دخول بكود آمن" : "Secure code sign-in"}</strong><small>{locale === "ar" ? "من غير كلمة مرور" : "No password to remember"}</small></div></div>
+            <div><span><KeyRound size={17} /></span><div><strong>{locale === "ar" ? "اختار طريقة الدخول" : "Flexible sign-in"}</strong><small>{locale === "ar" ? "كلمة مرور أو كود على الإيميل" : "Password or email code"}</small></div></div>
           </div>
           <div className="story-decoration" aria-hidden="true"><div className="decor-card decor-card-back" /><div className="decor-card decor-card-front"><div className="decor-top"><span /><span /><span /></div><div className="decor-lines"><i /><i /><i /></div><div className="decor-bottom"><span /><span /><b /></div></div><div className="decor-badge"><Check size={16} /></div></div>
         </section>
 
         <section className="auth-panel-wrap">
           <div className="auth-panel">
-            {step === "sent" ? (
+            {success ? (
               <div className="request-success">
                 <div className="success-icon"><Check size={28} /></div>
-                <span className="panel-kicker">{locale === "ar" ? "تم إرسال الطلب" : "Request submitted"}</span>
-                <h2>{t("requestSent")}</h2>
-                <p>{t("requestSentText")}</p>
-                <Link href="/" className="button button-primary auth-submit">{t("back")}</Link>
+                <span className="panel-kicker">{step === "sent" ? t("requestBranch") : t("brand")}</span>
+                <h2>{step === "sent" ? t("requestSent")
+                  : step === "signup-sent" ? t("verifyEmailSent")
+                  : step === "forgot-sent" ? t("resetEmailSent")
+                  : t("passwordChanged")}</h2>
+                <p>{step === "sent" ? t("requestSentText")
+                  : step === "signup-sent" ? t("verifyEmailSentText")
+                  : step === "forgot-sent" ? t("resetEmailSentText")
+                  : t("passwordChangedText")}</p>
+                <Link href="/" className="button button-primary auth-submit">{t("backToSignIn")}</Link>
               </div>
             ) : (
               <>
                 <div className="auth-panel-head">
                   <div className="panel-mark"><Mail size={19} /></div>
-                  <span className="panel-kicker">{isRegister ? t("requestBranch") : t("signIn")}</span>
-                  <h2>{isRegister ? t("registerTitle") : t("loginTitle")}</h2>
-                  <p>{isRegister ? t("registerSubtitle") : t("loginSubtitle")}</p>
+                  <span className="panel-kicker">{isBranchRequest ? t("requestBranch") : step === "signup" ? t("createAccount") : step === "reset" || step === "forgot" ? t("accountRecovery") : t("signIn")}</span>
+                  <h2>{title}</h2>
+                  <p>{subtitle}</p>
                 </div>
 
-                {(step === "email" || step === "otp") && (
-                  <form className="auth-form" onSubmit={step === "email" ? requestCode : verifyCode}>
+                {step === "password" && (
+                  <form className="auth-form" onSubmit={signInWithPassword}>
                     <label className="form-label" htmlFor="email-input">{t("email")}</label>
-                    <input
-                      id="email-input"
-                      className="field-input"
-                      type="email"
-                      autoComplete="email"
-                      placeholder={t("emailPlaceholder")}
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      required
-                      disabled={step === "otp"}
-                    />
+                    <input id="email-input" className="field-input" type="email" autoComplete="email" placeholder={t("emailPlaceholder")} value={email} onChange={(event) => setEmail(event.target.value)} required />
+                    <label className="form-label" htmlFor="password-input">{passwordLabel}</label>
+                    <input id="password-input" className="field-input" type="password" autoComplete="current-password" placeholder={passwordPlaceholder} value={password} onChange={(event) => setPassword(event.target.value)} required />
+                    <div className="auth-inline-actions"><button type="button" className="text-button" onClick={() => { setError(""); setStep("forgot"); }}>{t("forgotPassword")}</button></div>
+                    {error && <div className="form-error" role="alert">{error}</div>}
+                    <button className="button button-primary auth-submit" type="submit" disabled={loading}>
+                      {loading ? <span className="button-spinner" /> : <KeyRound size={17} />}
+                      {loading ? (locale === "ar" ? "لحظة..." : "Working...") : t("signIn")}
+                    </button>
+                    <button type="button" className="resend-button" onClick={() => { setError(""); setStep("email"); }}>{t("useEmailCode")}</button>
+                  </form>
+                )}
+
+                {step === "signup" && (
+                  <form className="auth-form" onSubmit={createAccount}>
+                    <label className="form-label" htmlFor="name-input">{t("fullName")}</label>
+                    <input id="name-input" className="field-input" autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} required minLength={2} maxLength={120} />
+                    <label className="form-label" htmlFor="signup-email-input">{t("email")}</label>
+                    <input id="signup-email-input" className="field-input" type="email" autoComplete="email" placeholder={t("emailPlaceholder")} value={email} onChange={(event) => setEmail(event.target.value)} required />
+                    <label className="form-label" htmlFor="signup-password-input">{passwordLabel}</label>
+                    <input id="signup-password-input" className="field-input" type="password" autoComplete="new-password" placeholder={passwordPlaceholder} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} />
+                    <label className="form-label" htmlFor="confirm-password-input">{t("confirmPassword")}</label>
+                    <input id="confirm-password-input" className="field-input" type="password" autoComplete="new-password" placeholder={locale === "ar" ? "اكتب كلمة المرور مرة تانية" : "Enter your password again"} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={8} />
+                    {error && <div className="form-error" role="alert">{error}</div>}
+                    <button className="button button-primary auth-submit" type="submit" disabled={loading}>
+                      {loading ? <span className="button-spinner" /> : <Mail size={17} />}
+                      {loading ? (locale === "ar" ? "جارٍ إنشاء الحساب..." : "Creating account...") : t("createAccount")}
+                    </button>
+                  </form>
+                )}
+
+                {step === "email" || step === "otp" ? (
+                  <form className="auth-form" onSubmit={step === "email" ? requestCode : verifyCode}>
+                    <label className="form-label" htmlFor="otp-email-input">{t("email")}</label>
+                    <input id="otp-email-input" className="field-input" type="email" autoComplete="email" placeholder={t("emailPlaceholder")} value={email} onChange={(event) => setEmail(event.target.value)} required disabled={step === "otp"} />
                     {step === "otp" && <>
                       <div className="otp-label-row"><label className="form-label" htmlFor="otp-input">{t("code")}</label><button type="button" className="text-button" onClick={() => setStep("email")}><BackIcon size={13} />{t("back")}</button></div>
-                      <input
-                        id="otp-input"
-                        className="field-input otp-input"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        pattern="[0-9]{6}"
-                        maxLength={6}
-                        placeholder={t("codePlaceholder")}
-                        value={otp}
-                        onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))}
-                        required
-                      />
+                      <input id="otp-input" className="field-input otp-input" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} placeholder={t("codePlaceholder")} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))} required />
                       <small className="field-hint">{t("securityNote")}</small>
                     </>}
                     {error && <div className="form-error" role="alert">{error}</div>}
@@ -189,6 +343,37 @@ export function AuthCard({
                     </button>
                     {step === "otp" && <button type="button" className="resend-button" onClick={() => void sendCode()} disabled={loading}>{t("resendCode")}</button>}
                   </form>
+                ) : null}
+
+                {step === "forgot" && (
+                  <form className="auth-form" onSubmit={requestPasswordReset}>
+                    <label className="form-label" htmlFor="recovery-email-input">{t("email")}</label>
+                    <input id="recovery-email-input" className="field-input" type="email" autoComplete="email" placeholder={t("emailPlaceholder")} value={email} onChange={(event) => setEmail(event.target.value)} required />
+                    {error && <div className="form-error" role="alert">{error}</div>}
+                    <button className="button button-primary auth-submit" type="submit" disabled={loading}>
+                      {loading ? <span className="button-spinner" /> : <Mail size={17} />}
+                      {loading ? (locale === "ar" ? "جارٍ الإرسال..." : "Sending...") : t("sendResetLink")}
+                    </button>
+                    <button type="button" className="resend-button" onClick={() => { setError(""); setStep("password"); }}><BackIcon size={13} />{t("backToSignIn")}</button>
+                  </form>
+                )}
+
+                {step === "reset" && (
+                  invalidResetToken || !resetToken ? (
+                    <div className="auth-form"><div className="form-error" role="alert">{t("invalidResetLink")}</div><Link className="button button-primary auth-submit" href="/">{t("requestNewResetLink")}</Link></div>
+                  ) : (
+                    <form className="auth-form" onSubmit={saveNewPassword}>
+                      <label className="form-label" htmlFor="new-password-input">{t("newPassword")}</label>
+                      <input id="new-password-input" className="field-input" type="password" autoComplete="new-password" placeholder={passwordPlaceholder} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} />
+                      <label className="form-label" htmlFor="new-password-confirm-input">{t("confirmPassword")}</label>
+                      <input id="new-password-confirm-input" className="field-input" type="password" autoComplete="new-password" placeholder={locale === "ar" ? "اكتب كلمة المرور مرة تانية" : "Enter your password again"} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={8} />
+                      {error && <div className="form-error" role="alert">{error}</div>}
+                      <button className="button button-primary auth-submit" type="submit" disabled={loading}>
+                        {loading ? <span className="button-spinner" /> : <KeyRound size={17} />}
+                        {loading ? (locale === "ar" ? "جارٍ الحفظ..." : "Saving...") : t("saveNewPassword")}
+                      </button>
+                    </form>
+                  )
                 )}
 
                 {step === "details" && (
@@ -206,8 +391,14 @@ export function AuthCard({
                   </form>
                 )}
 
-                {allowBranchRequest && step === "email" && !isRegister && <div className="auth-switch">{t("noAccount")} <Link href="/register-branch">{t("requestBranch")}</Link></div>}
-                {isRegister && step === "email" && <div className="auth-switch">{locale === "ar" ? "عندك حساب بالفعل؟" : "Already have an account?"} <Link href="/">{t("signIn")}</Link></div>}
+                {mode === "signin" && (step === "password" || step === "email") && (
+                  <div className="auth-switch">
+                    {t("noAccount")} <Link href="/sign-up">{t("createAccount")}</Link>
+                    {allowBranchRequest && <><span className="auth-switch-separator"> · </span><Link href="/register-branch">{t("requestBranch")}</Link></>}
+                  </div>
+                )}
+                {mode === "signup" && step === "signup" && <div className="auth-switch">{t("haveAccount")} <Link href="/">{t("signIn")}</Link></div>}
+                {isBranchRequest && step === "email" && <div className="auth-switch">{t("haveAccount")} <Link href="/">{t("signIn")}</Link></div>}
               </>
             )}
           </div>
