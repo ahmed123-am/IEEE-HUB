@@ -826,19 +826,21 @@ body { font-size: 15px; }
 /* Dark mode */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #10191e;
-  --foreground: #e8eff1;
-  --ink: #e8eff1;
-  --ink-soft: #b1c0c5;
-  --muted: #91a2a8;
-  --line: #2b3b42;
-  --line-strong: #3a4d55;
-  --surface: #18252b;
-  --surface-soft: #1d2b31;
-  --navy: #183c50;
-  --navy-deep: #0b202b;
-  --mint: #193b38;
-  --sky: #1d3544;
+  --background: #101624;
+  --foreground: #e9eef7;
+  --ink: #e9eef7;
+  --ink-soft: #b8c4d8;
+  --muted: #94a1b8;
+  --line: #2b3951;
+  --line-strong: #3c4d69;
+  --surface: #1b2940;
+  --surface-soft: #202f49;
+  --navy: #1b2940;
+  --navy-deep: #1b2940;
+  --teal: #4da3ff;
+  --teal-deep: #378fe5;
+  --mint: #172c46;
+  --sky: #1b3350;
   --lavender: #302b43;
   --amber: #3b3322;
 }
@@ -995,6 +997,54 @@ body { font-size: 15px; }
 :root[data-theme="dark"] .certificate-value { color: #516a72; }
 :root[data-theme="dark"] .certificate-print-toolbar strong { color: var(--ink); }
 :root[data-theme="dark"] .certificate-print-toolbar span { color: var(--ink-soft); }
+
+:root[data-theme="dark"] button:focus-visible,
+:root[data-theme="dark"] a:focus-visible,
+:root[data-theme="dark"] input:focus-visible,
+:root[data-theme="dark"] select:focus-visible,
+:root[data-theme="dark"] textarea:focus-visible { outline-color: rgba(77, 163, 255, .48); }
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .platform-topbar { background: rgba(16, 22, 36, .94); }
+:root[data-theme="dark"] .icon-button:hover,
+:root[data-theme="dark"] .icon-button-selected,
+:root[data-theme="dark"] .button-secondary:hover { border-color: #4d78a8; background: #263854; }
+:root[data-theme="dark"] .notification-item,
+:root[data-theme="dark"] .event-custom-field,
+:root[data-theme="dark"] .certificate-field-picker,
+:root[data-theme="dark"] .certificate-template-form,
+:root[data-theme="dark"] .event-fields-builder,
+:root[data-theme="dark"] .season-create-form,
+:root[data-theme="dark"] .approver-options,
+:root[data-theme="dark"] .assignment-options,
+:root[data-theme="dark"] .committee-request-row,
+:root[data-theme="dark"] .submission-answer,
+:root[data-theme="dark"] .task-submit-form input[type="file"] { background: #202f49; }
+:root[data-theme="dark"] .notification-unread { border-color: #355b8b; background: #1b3350; }
+:root[data-theme="dark"] .field-input,
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] .event-custom-field input,
+:root[data-theme="dark"] .event-custom-field select { background: #141f33; }
+:root[data-theme="dark"] .brand-mark { background: linear-gradient(145deg, #6ab4ff, #378fe5); }
+:root[data-theme="dark"] .branch-avatar,
+:root[data-theme="dark"] .help-icon { color: #9acbff; background: rgba(77, 163, 255, .16); }
+:root[data-theme="dark"] .nav-link-active { background: linear-gradient(100deg, rgba(77, 163, 255, .24), rgba(77, 163, 255, .09)); box-shadow: inset 0 0 0 1px rgba(125, 188, 255, .22); }
+:root[data-theme="dark"] .nav-link-active::before { background: #4da3ff; }
+:root[data-theme="dark"] .nav-link-active svg,
+:root[data-theme="dark"] .nav-count { color: #9acbff; }
+:root[data-theme="dark"] .nav-count { background: rgba(77, 163, 255, .16); }
+:root[data-theme="dark"] .button-primary { color: #081624; background: #4da3ff; box-shadow: 0 5px 14px rgba(77, 163, 255, .2); }
+:root[data-theme="dark"] .button-primary:hover { background: #70b6ff; box-shadow: 0 8px 18px rgba(77, 163, 255, .25); }
+:root[data-theme="dark"] .welcome-kicker { color: #78b9ff; }
+:root[data-theme="dark"] .tone-mint { color: #9acbff; background: #1b3350; }
+:root[data-theme="dark"] .metric-trend { color: #9acbff; background: #1b3350; }
+:root[data-theme="dark"] .story-pill,
+:root[data-theme="dark"] .story-points > div > span,
+:root[data-theme="dark"] .signed-in-note,
+:root[data-theme="dark"] .success-icon,
+:root[data-theme="dark"] .event-registration-done,
+:root[data-theme="dark"] .accepted-note { border-color: #355b8b; background: #1b3350; }
 
 @media print {
   :root[data-theme="dark"] body { color: #162d3a !important; background: white !important; }
