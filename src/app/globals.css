@@ -944,7 +944,6 @@ body { font-size: 15px; }
 :root[data-theme="dark"] .metric-value,
 :root[data-theme="dark"] .event-copy strong,
 :root[data-theme="dark"] .review-copy strong,
-:root[data-theme="dark"] .strip-copy strong,
 :root[data-theme="dark"] .attendance-person strong,
 :root[data-theme="dark"] .certificate-template-row strong,
 :root[data-theme="dark"] .certificate-record-main strong,
