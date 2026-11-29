@@ -148,7 +148,7 @@ export function AppShell({
           </div>
           <ChevronDown size={15} className="muted-icon" />
         </div>
-        <div className="sidebar-footnote">© 2026 IEEE Branch Hub</div>
+        <div className="sidebar-footnote">© 2026 IEEE Branch Hub<br />Developed by Ahmed Galal</div>
       </aside>
 
       <div className="workspace-content">
